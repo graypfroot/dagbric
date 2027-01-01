@@ -13,7 +13,7 @@ class Build {
     record Version(String minecraft, int java, boolean scrambled, String base) {}
 
     static final List<Version> ALL = List.of(new Version("26.4.1", 25, false, null), new Version("1.21.1", 21, true, "1.20.1"), new Version("1.20.1", 17, true, null));
-    static final Set<String> SHARED = Set.of("LoadedMod.java", "Log.java", "ModBlock.java", "ModCommand.java", "ModItem.java", "ModKey.java", "ModRecipe.java", "Mods.java");
+    static final Set<String> SHARED = Set.of("Beast.java", "Being.java", "Events.java", "Land.java", "Live.java", "LoadedMod.java", "Log.java", "ModBlock.java", "ModCommand.java", "ModItem.java", "ModKey.java", "ModRecipe.java", "Mods.java", "Person.java");
     static final Set<String> AGENT = Set.of("Agent.java", "Patcher.java");
     static final Path here = Path.of("").toAbsolutePath(), out = here.resolve("build");
 
@@ -51,11 +51,17 @@ class Build {
                 Matcher url = Pattern.compile("\"client_mappings\":\\s*\\{[^}]*\"url\":\\s*\"([^\"]+)\"").matcher(Files.readString(json));
                 if (!url.find()) throw new Exception("no names for " + id);
                 try (var in = URI.create(url.group(1)).toURL().openStream()) {
-                    Files.copy(in, list);
+                    Path part = work.resolve("names.part");
+                    Files.copy(in, part, StandardCopyOption.REPLACE_EXISTING);
+                    Files.move(part, list, StandardCopyOption.REPLACE_EXISTING);
                 }
             }
             names = remap(game).getConstructor(Path.class, Path.class).newInstance(list, intermediary);
-            if (!Files.exists(named)) names.getClass().getMethod("game", Path.class, Path.class).invoke(names, jar, named);
+            if (!Files.exists(named)) {
+                Path part = work.resolve("minecraft.part");
+                names.getClass().getMethod("game", Path.class, Path.class).invoke(names, jar, part);
+                Files.move(part, named, StandardCopyOption.REPLACE_EXISTING);
+            }
             libs.add(0, named.toString());
         } else libs.add(0, jar.toString());
 

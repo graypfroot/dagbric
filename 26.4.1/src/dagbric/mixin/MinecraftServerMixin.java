@@ -1,5 +1,6 @@
 package dagbric.mixin;
 
+import daggry.loader.Events;
 import daggry.loader.Hooks;
 
 import net.minecraft.server.MinecraftServer;
@@ -25,5 +26,10 @@ abstract class MinecraftServerMixin {
     @Inject(method = "stopServer", at = @At("RETURN"))
     private void dagbric$closed(CallbackInfo info) {
         Hooks.worldClosed();
+    }
+
+    @Inject(method = "tickServer", at = @At("HEAD"))
+    private void dagbric$tick(CallbackInfo info) {
+        Events.tick();
     }
 }

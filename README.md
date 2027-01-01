@@ -6,11 +6,11 @@ it's a normal fabric mod with [daggry-loader](https://github.com/graypfroot/dagg
 
 ## install
 
-1. install [fabric](https://fabricmc.net/use/installer/) for minecraft 26.4.1, 1.21.1 or 1.20.1
+1. install [fabric](https://fabricmc.net/use/installer/) for minecraft 26.4.1, 1.21.1 or 1.20.1. if you already have it, make sure the loader is 0.19.5 or newer
 2. get the [jar for that version](https://github.com/graypfroot/dagbric/releases/latest), like `dagbric-1.21.1.jar`, and put it in your `mods` folder
 3. put daggry mods, the `.java` files, in the same folder
 
-you don't need fabric api for it. if you use it anyway, it wants a recent fabric loader, so take the newest one. don't use it together with the `-javaagent` part from daggry-loader, it's one or the other.
+you don't need fabric api for it. if you use it anyway, it may want an even newer fabric loader. don't use it together with the `-javaagent` part from daggry-loader, it's one or the other.
 
 how to write mods is in the [docs](https://github.com/graypfroot/daggry-api/blob/main/docs/README.md). everything in there works the same here, live reload too.
 

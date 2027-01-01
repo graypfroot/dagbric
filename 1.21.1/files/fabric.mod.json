@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "dagbric",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "name": "dagbric",
   "description": "runs daggry mods on fabric",
   "authors": ["graypfroot"],

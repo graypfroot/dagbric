@@ -1,8 +1,5 @@
 package daggry.loader;
 
-import daggry.api.BlockBreak;
-import daggry.api.Player;
-
 import dagbric.mixin.CreativeModeTabAccess;
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -14,7 +11,6 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldOpenFlows;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -22,8 +18,6 @@ import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 
@@ -53,6 +47,7 @@ public final class Hooks {
     public static void worldLoaded(MinecraftServer server) {
         Worlds.remember(server.getWorldPath(LevelResource.ROOT).normalize().resolve("daggry.txt"));
         Saves.open(server);
+        Live.open(server);
     }
 
     public static void worldSaving() {
@@ -60,6 +55,7 @@ public final class Hooks {
     }
 
     public static void worldClosed() {
+        Live.close();
         Saves.close();
     }
 
@@ -105,29 +101,6 @@ public final class Hooks {
         for (var item : add) {
             open.dagbric$shown().add(new ItemStack(item));
             open.dagbric$searched().add(new ItemStack(item));
-        }
-    }
-
-    public static void mined(Block block, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player) {
-        for (LoadedMod mod : Mods.all) {
-            BlockBreak event = null;
-            for (var run : mod.blockBreak) {
-                if (event == null) event = new Break(level, pos.immutable(), BuiltInRegistries.BLOCK.getKey(block).toString(), new Person(mod, player));
-                BlockBreak e = event;
-                mod.run("when " + e.block().id() + " was mined", () -> run.accept(e));
-            }
-        }
-    }
-
-    private record Break(Level level, BlockPos pos, String id, Player player) implements BlockBreak {
-        @Override
-        public daggry.api.Block block() {
-            return () -> id;
-        }
-
-        @Override
-        public void drop(String item, int count) {
-            Items.each(item, count, stack -> Block.popResource(level, pos, stack));
         }
     }
 }
