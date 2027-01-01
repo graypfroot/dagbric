@@ -36,7 +36,7 @@ final class Blocks {
     static void register() {
         for (LoadedMod mod : Mods.all) {
             for (ModBlock block : mod.blocks) {
-                ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, new ResourceLocation(mod.id, block.path));
+                ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, ResourceLocation.tryBuild(mod.id, block.path));
                 block.fixed = block.settings();
                 Real real = new Real(block, properties(block));
                 byId.put(block.id(), real);

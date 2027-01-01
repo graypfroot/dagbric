@@ -10,9 +10,9 @@ import java.util.stream.Stream;
 import javax.tools.ToolProvider;
 
 class Build {
-    record Version(String minecraft, int java, boolean scrambled) {}
+    record Version(String minecraft, int java, boolean scrambled, String base) {}
 
-    static final List<Version> ALL = List.of(new Version("26.4.1", 25, false), new Version("1.20.1", 17, true));
+    static final List<Version> ALL = List.of(new Version("26.4.1", 25, false, null), new Version("1.21.1", 21, true, "1.20.1"), new Version("1.20.1", 17, true, null));
     static final Set<String> SHARED = Set.of("LoadedMod.java", "Log.java", "ModBlock.java", "ModCommand.java", "ModItem.java", "ModKey.java", "ModRecipe.java", "Mods.java");
     static final Set<String> AGENT = Set.of("Agent.java", "Patcher.java");
     static final Path here = Path.of("").toAbsolutePath(), out = here.resolve("build");
@@ -64,7 +64,12 @@ class Build {
             String name = file.getFileName().toString();
             if (version.scrambled ? SHARED.contains(name) : !AGENT.contains(name)) sources.add(file);
         }
-        sources.addAll(java(here.resolve(id).resolve("src")));
+        Path ours = here.resolve(id).resolve("src");
+        if (version.base != null) {
+            Path base = here.resolve(version.base).resolve("src");
+            for (Path file : java(base)) if (!Files.exists(ours.resolve(base.relativize(file)))) sources.add(file);
+        }
+        sources.addAll(java(ours));
         compile(sources, classes, String.join(java.io.File.pathSeparator, libs), version.java);
         if (names != null) names.getClass().getMethod("mod", Path.class, Path.class).invoke(names, named, classes);
         Files.copy(here.resolve("LICENSE"), classes.resolve("LICENSE_dagbric"));

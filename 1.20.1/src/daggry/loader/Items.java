@@ -35,9 +35,9 @@ final class Items {
     static void register() {
         for (LoadedMod mod : Mods.all) {
             for (ModItem item : mod.items) {
-                ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, new ResourceLocation(mod.id, item.path));
+                ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, ResourceLocation.tryBuild(mod.id, item.path));
                 item.fixed = item.settings();
-                Real real = new Real(item, new Item.Properties().stacksTo(Math.min(item.stackSize, 64)));
+                Real real = new Real(item, new Item.Properties().stacksTo(Math.min(item.stackSize, Limits.STACK)));
                 byId.put(item.id(), real);
                 made.add(Registry.register(BuiltInRegistries.ITEM, key, real));
             }

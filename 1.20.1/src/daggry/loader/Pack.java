@@ -75,7 +75,7 @@ final class Pack implements PackResources {
     }
 
     private void picture(String id, String mod, String path, Path file) {
-        if (Files.isRegularFile(file)) files.put(new ResourceLocation(mod, path), IoSupplier.create(file));
+        if (Files.isRegularFile(file)) files.put(ResourceLocation.tryBuild(mod, path), IoSupplier.create(file));
         else Log.bad(id + " has no picture, looked for " + file, null);
     }
 
@@ -148,7 +148,7 @@ final class Pack implements PackResources {
 
     private static void blocksIn(String tag, List<PackResources> others, Set<String> found, Set<String> seen) {
         if (!seen.add(tag)) return;
-        ResourceLocation file = new ResourceLocation(tag).withPath(path -> "tags/blocks/" + path + ".json");
+        ResourceLocation file = ResourceLocation.tryParse(tag).withPath(path -> "tags/blocks/" + path + ".json");
         for (PackResources pack : others) {
             IoSupplier<InputStream> data = pack.getResource(PackType.SERVER_DATA, file);
             if (data == null) continue;
@@ -237,7 +237,7 @@ final class Pack implements PackResources {
 
     private void text(String mod, String path, String json) {
         byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
-        files.put(new ResourceLocation(mod, path), () -> new ByteArrayInputStream(bytes));
+        files.put(ResourceLocation.tryBuild(mod, path), () -> new ByteArrayInputStream(bytes));
     }
 
     @Override

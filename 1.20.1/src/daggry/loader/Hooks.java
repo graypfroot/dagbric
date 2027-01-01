@@ -98,8 +98,8 @@ public final class Hooks {
 
     public static void fillTab(CreativeModeTab tab) {
         ResourceLocation id = BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab);
-        var add = new ResourceLocation("ingredients").equals(id) ? Items.made
-            : new ResourceLocation("building_blocks").equals(id) ? Items.blocks : List.<net.minecraft.world.item.Item>of();
+        var add = ResourceLocation.tryParse("ingredients").equals(id) ? Items.made
+            : ResourceLocation.tryParse("building_blocks").equals(id) ? Items.blocks : List.<net.minecraft.world.item.Item>of();
         if (add.isEmpty()) return;
         CreativeModeTabAccess open = (CreativeModeTabAccess) tab;
         for (var item : add) {
