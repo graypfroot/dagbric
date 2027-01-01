@@ -25,6 +25,9 @@ the same mod file works on every version, as long as the blocks and items it use
 - mods can't use minecraft's own classes, only `daggry.api`. their names are scrambled in those versions
 - 1.21.1 runs on java 21 and 1.20.1 on java 17, so newer java features won't compile
 - on 1.20.1 items stack to 64 at most, even if you set more
+- `like` only knows items from that version, `copper_sword` isn't in the old ones
+- on 1.20.1 a recipe can make more than fits in a slot
+- hoppers don't put your food in composters, and villagers don't pick it up
 - if two things use the same key, only one of them gets it
 
 ## build

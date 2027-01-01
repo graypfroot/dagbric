@@ -34,13 +34,17 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -168,6 +172,11 @@ final class Bits {
         return entity.invulnerableTime;
     }
 
+    static void safe(LivingEntity entity, int ticks, float damage) {
+        entity.invulnerableTime = ticks;
+        ((LivingEntityAccess) entity).dagbric$lastHurt(damage);
+    }
+
     static float lastHurt(LivingEntity entity) {
         return ((LivingEntityAccess) entity).dagbric$lastHurt();
     }
@@ -264,6 +273,31 @@ final class Bits {
 
     static double blockReach(ServerPlayer player) {
         return 5;
+    }
+
+    static final String SHOT = "daggry.shot.";
+
+    static Item weapon(DamageSource from) {
+        Entity by = from.getDirectEntity();
+        if (by instanceof ServerPlayer player && from.is(DamageTypes.PLAYER_ATTACK)) return player.getMainHandItem().getItem();
+        if (by instanceof AbstractArrow) for (String tag : by.getTags()) if (tag.startsWith(SHOT)) return BuiltInRegistries.ITEM.getOptional(key(tag.substring(SHOT.length()))).orElse(null);
+        return null;
+    }
+
+    static void wear(ItemStack stack, int uses, Player by, InteractionHand hand) {
+        stack.hurtAndBreak(uses, by, who -> who.broadcastBreakEvent(hand));
+    }
+
+    static void consume(ItemStack stack, int count, Player by) {
+        if (!by.getAbilities().instabuild) stack.shrink(count);
+    }
+
+    static void cool(Player player, Item item, int ticks) {
+        player.getCooldowns().addCooldown(item, ticks);
+    }
+
+    static boolean cooling(Player player, Item item) {
+        return player.getCooldowns().isOnCooldown(item);
     }
 
     static ClipContext.Fluid aims(ItemStack stack) {

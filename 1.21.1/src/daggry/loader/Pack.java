@@ -41,16 +41,34 @@ final class Pack implements PackResources {
     Pack(PackType type, List<PackResources> others) {
         this.type = type;
         for (LoadedMod mod : Mods.all) {
-            if (type == PackType.CLIENT_RESOURCES) pictures(mod);
+            if (type == PackType.CLIENT_RESOURCES) pictures(mod, others);
             else {
                 recipes(mod, others);
                 drops(mod);
+                typos(mod, others);
             }
         }
-        if (type == PackType.SERVER_DATA) tools(others);
+        if (type == PackType.SERVER_DATA) {
+            tools(others);
+            groups(others);
+        }
     }
 
-    private void pictures(LoadedMod mod) {
+    private JsonObject vanilla(List<PackResources> others, String path) {
+        ResourceLocation file = ResourceLocation.tryParse(path);
+        if (file != null) for (PackResources pack : others) {
+            IoSupplier<InputStream> data = pack.getResource(type, file);
+            if (data == null) continue;
+            try (Reader reader = new InputStreamReader(data.get(), StandardCharsets.UTF_8)) {
+                return JsonParser.parseReader(reader).getAsJsonObject();
+            } catch (IOException | RuntimeException error) {
+                Log.bad("couldn't read " + path + " in " + pack.packId(), error);
+            }
+        }
+        return null;
+    }
+
+    private void pictures(LoadedMod mod, List<PackResources> others) {
         if (mod.items.isEmpty() && mod.blocks.isEmpty() && mod.keys.isEmpty()) return;
         JsonObject names = new JsonObject();
         if (!mod.keys.isEmpty()) names.addProperty("key.category." + mod.id + ".keys", LoadedMod.title(mod.id));
@@ -70,13 +88,29 @@ final class Pack implements PackResources {
             text(mod.id, "models/item/" + block.path + ".json", "{\"parent\":\"" + model + "\"}");
             names.addProperty("block." + mod.id + "." + block.path, block.name);
         }
+        Shapes shapes = new Shapes(path -> vanilla(others, path), false);
         for (ModItem item : mod.items) {
-            String model = mod.id + ":item/" + item.path;
-            text(mod.id, "models/item/" + item.path + ".json", "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"" + model + "\"}}");
+            shapes.item(item);
             names.addProperty("item." + mod.id + "." + item.path, item.name);
-            picture(item.id(), mod.id, "textures/item/" + item.path + ".png", item.texture);
+            byte[] png = ModItem.WORN.contains(item.kind()) ? Pictures.worn(item) : null;
+            if (png == null) continue;
+            bytes(mod.id, "textures/models/armor/" + item.path + "_layer_" + (item.kind().equals("leggings") ? 2 : 1) + ".png", png);
         }
+        shapes.files.forEach((path, json) -> text(mod.id, path + ".json", json.toString()));
+        shapes.pictures.forEach((path, file) -> files.put(ResourceLocation.tryBuild(mod.id, "textures/" + path + ".png"), IoSupplier.create(file)));
         text(mod.id, "lang/en_us.json", names.toString());
+    }
+
+    private void groups(List<PackResources> others) {
+        Groups groups = new Groups("tags/item");
+        if (!groups.empty()) for (PackResources pack : others) for (String space : pack.getNamespaces(PackType.SERVER_DATA)) pack.listResources(PackType.SERVER_DATA, space, "tags/item", (file, data) -> {
+            try (Reader reader = new InputStreamReader(data.get(), StandardCharsets.UTF_8)) {
+                groups.read(file.toString(), JsonParser.parseReader(reader).getAsJsonObject());
+            } catch (IOException | RuntimeException error) {
+                Log.bad("couldn't read the tag " + file + " in " + pack.packId(), error);
+            }
+        });
+        groups.files().forEach((file, json) -> text(file.substring(0, file.indexOf(':')), file.substring(file.indexOf(':') + 1), json));
     }
 
     private void picture(String id, String mod, String path, Path file) {
@@ -171,16 +205,27 @@ final class Pack implements PackResources {
 
     private static String problem(ModRecipe recipe, List<PackResources> others) {
         if (!Items.exists(recipe.result)) return "no item called " + recipe.result;
+        int most = Bits.item(recipe.result).getDefaultMaxStackSize();
+        if (recipe.count > most) return "it makes " + recipe.count + " but only " + most + " fit in a slot";
         for (String item : recipe.ingredients()) {
-            if (!item.startsWith("#")) {
-                if (!Items.exists(item)) return "no item called " + item;
-                continue;
-            }
-            ResourceLocation tag = ResourceLocation.tryParse(item.substring(1));
-            ResourceLocation file = tag == null ? null : tag.withPath("tags/item/" + tag.getPath() + ".json");
-            if (file == null || others.stream().noneMatch(p -> p.getResource(PackType.SERVER_DATA, file) != null)) return "no tag called " + item;
+            String missing = missing(item, others);
+            if (missing != null) return missing;
         }
         return null;
+    }
+
+    private static String missing(String item, List<PackResources> others) {
+        if (!item.startsWith("#")) return Items.exists(item) ? null : "no item called " + item;
+        ResourceLocation tag = ResourceLocation.tryParse(item.substring(1));
+        ResourceLocation file = tag == null ? null : tag.withPath("tags/item/" + tag.getPath() + ".json");
+        return file == null || others.stream().noneMatch(p -> p.getResource(PackType.SERVER_DATA, file) != null) ? "no tag called " + item : null;
+    }
+
+    private static void typos(LoadedMod mod, List<PackResources> others) {
+        for (ModItem item : mod.items) for (String what : List.of("repair", "leftover")) {
+            String wanted = item.get(what), missing = wanted == null ? null : missing(wanted, others);
+            if (missing != null) item.tell("can't use " + wanted + " for " + (what.equals("repair") ? "repairWith" : what) + "(), " + (wanted.startsWith("#") ? "no tag called that" : "no item called that"));
+        }
     }
 
     private void recipes(LoadedMod mod, List<PackResources> others) {
@@ -204,15 +249,14 @@ final class Pack implements PackResources {
 
     private static JsonObject old(ModRecipe recipe) {
         JsonObject json = recipe.json();
-        if (json.has("ingredient")) {
-            json.add("ingredient", item(json.get("ingredient").getAsString()));
-            return json;
-        }
+        for (String part : List.of("ingredient", "base", "addition")) if (json.has(part)) json.add(part, item(json.get(part).getAsString()));
+        if (json.has("base")) json.add("template", new JsonArray());
+        if (recipe.kind.equals("smoking") || recipe.kind.equals("blasting")) json.addProperty("cookingtime", 100);
         if (json.has("ingredients")) {
             JsonArray all = new JsonArray();
             for (JsonElement one : json.getAsJsonArray("ingredients")) all.add(item(one.getAsString()));
             json.add("ingredients", all);
-        } else {
+        } else if (json.has("key")) {
             JsonObject key = json.getAsJsonObject("key");
             for (String letter : List.copyOf(key.keySet())) key.add(letter, item(key.get(letter).getAsString()));
         }
@@ -229,7 +273,10 @@ final class Pack implements PackResources {
     }
 
     private void text(String mod, String path, String json) {
-        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        bytes(mod, path, json.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private void bytes(String mod, String path, byte[] bytes) {
         files.put(ResourceLocation.tryBuild(mod, path), () -> new ByteArrayInputStream(bytes));
     }
 

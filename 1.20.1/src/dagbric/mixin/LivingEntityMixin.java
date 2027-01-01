@@ -26,6 +26,6 @@ abstract class LivingEntityMixin {
 
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true, order = 1100)
     private void dagbric$hurt(DamageSource from, float damage, CallbackInfoReturnable<Boolean> info) {
-        if (damage < 0) info.setReturnValue(false);
+        if (damage < 0) info.setReturnValue(Events.landed());
     }
 }

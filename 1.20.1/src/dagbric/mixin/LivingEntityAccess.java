@@ -9,4 +9,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface LivingEntityAccess {
     @Accessor("lastHurt")
     float dagbric$lastHurt();
+
+    @Accessor("lastHurt")
+    void dagbric$lastHurt(float damage);
 }

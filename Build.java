@@ -13,7 +13,7 @@ class Build {
     record Version(String minecraft, int java, boolean scrambled, String base) {}
 
     static final List<Version> ALL = List.of(new Version("26.4.1", 25, false, null), new Version("1.21.1", 21, true, "1.20.1"), new Version("1.20.1", 17, true, null));
-    static final Set<String> SHARED = Set.of("Admin.java", "ClientMods.java", "Beast.java", "Being.java", "Crash.java", "Errors.java", "Given.java", "Hello.java", "Inbox.java", "Letter.java", "Match.java", "Events.java", "Land.java", "Live.java", "LoadedMod.java", "Log.java", "ModBlock.java", "ModClient.java", "ModCommand.java", "ModItem.java", "ModKey.java", "ModRecipe.java", "Mods.java", "Moves.java", "Names.java", "Packets.java", "Person.java", "Presses.java", "Reload.java", "ServerSide.java", "Settings.java", "Side.java", "Sight.java", "Track.java", "Walk.java", "Worlds.java");
+    static final Set<String> SHARED = Set.of("Admin.java", "ClientMods.java", "Beast.java", "Being.java", "Crash.java", "Errors.java", "Given.java", "Groups.java", "Hello.java", "Inbox.java", "Letter.java", "Match.java", "Events.java", "Land.java", "Live.java", "LoadedMod.java", "Log.java", "ModBlock.java", "ModClient.java", "ModCommand.java", "ModItem.java", "ModKey.java", "ModRecipe.java", "Mods.java", "Moves.java", "Names.java", "Packets.java", "Person.java", "Pictures.java", "Presses.java", "Reload.java", "ServerSide.java", "Settings.java", "Shapes.java", "Side.java", "Sight.java", "Tabs.java", "Track.java", "Using.java", "Walk.java", "Worlds.java");
     static final Set<String> AGENT = Set.of("Agent.java", "Patcher.java", "Start.java");
     static final Path here = Path.of("").toAbsolutePath(), out = here.resolve("build");
 

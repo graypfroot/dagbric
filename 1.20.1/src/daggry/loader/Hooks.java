@@ -6,12 +6,11 @@ import com.mojang.brigadier.CommandDispatcher;
 
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import net.minecraft.world.level.storage.LevelResource;
@@ -20,6 +19,7 @@ import java.nio.file.Path;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public final class Hooks {
     public static void blocks() {
@@ -53,7 +53,13 @@ public final class Hooks {
 
     public static List<PackResources> packs(PackType type, List<PackResources> packs) {
         if (packs.isEmpty()) return packs;
-        Pack ours = new Pack(type, packs);
+        Pack ours;
+        try {
+            ours = new Pack(type, packs);
+        } catch (RuntimeException error) {
+            Log.bad("couldn't put the mods' files together", error);
+            return packs;
+        }
         if (ours.files.isEmpty()) return packs;
         List<PackResources> all = new ArrayList<>(packs);
         all.add(1, ours);
@@ -61,17 +67,29 @@ public final class Hooks {
     }
 
     public static void fillTab(CreativeModeTab tab) {
-        ResourceLocation id = BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab);
-        var add = ResourceLocation.tryParse("ingredients").equals(id) ? Items.made
-            : ResourceLocation.tryParse("building_blocks").equals(id) ? Items.blocks : List.<net.minecraft.world.item.Item>of();
-        if (add.isEmpty()) return;
         CreativeModeTabAccess open = (CreativeModeTabAccess) tab;
-        for (var item : add) {
-            if (!Side.now.offers(Bits.id(item))) continue;
-            open.dagbric$shown().add(new ItemStack(item));
-            open.dagbric$searched().add(new ItemStack(item));
-        }
+        Tabs.fill(tab, List.of(open.dagbric$shown(), open.dagbric$searched()));
         tab.rebuildSearchTree();
+    }
+
+    public static void fuels(Map<Item, Integer> fuels) {
+        Items.fuels(fuels);
+    }
+
+    public static boolean is(ItemStack stack, Item item) {
+        return Items.is(stack, item);
+    }
+
+    public static boolean enchantable(ItemStack stack) {
+        return Items.enchantable(stack);
+    }
+
+    public static Item behind(Item item) {
+        return Items.behind(item);
+    }
+
+    public static ItemStack asLiked(ItemStack stack) {
+        return Items.asLiked(stack);
     }
 
     public static void serverStart(String[] args) {
