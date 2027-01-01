@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "package": "dagbric.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "BlocksMixin",
+    "CommandsMixin",
+    "CreativeModeTabMixin",
+    "ItemsMixin",
+    "MinecraftMixin",
+    "MinecraftServerMixin",
+    "MultiPackResourceManagerMixin",
+    "OptionsMixin",
+    "ServerPlayerGameModeMixin",
+    "TitleScreenMixin",
+    "WorldOpenFlowsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
