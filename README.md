@@ -6,26 +6,38 @@ it's a normal fabric mod with [daggry-loader](https://github.com/graypfroot/dagg
 
 ## install
 
-1. install [fabric](https://fabricmc.net/use/installer/) for minecraft 26.4.1
-2. put [dagbric.jar](https://github.com/graypfroot/dagbric/releases/latest) in your `mods` folder
+1. install [fabric](https://fabricmc.net/use/installer/) for minecraft 26.4.1 or 1.20.1
+2. get the [jar for that version](https://github.com/graypfroot/dagbric/releases/latest), `dagbric-26.4.1.jar` or `dagbric-1.20.1.jar`, and put it in your `mods` folder
 3. put daggry mods, the `.java` files, in the same folder
 
 you don't need fabric api for it. if you use it anyway, it wants a recent fabric loader, so take the newest one. don't use it together with the `-javaagent` part from daggry-loader, it's one or the other.
 
 how to write mods is in the [docs](https://github.com/graypfroot/daggry-api/blob/main/docs/README.md). everything in there works the same here, live reload too.
 
-java edition 26.4.1 and singleplayer only for now. tested with fabric api and sodium.
+java edition 26.4.1 and 1.20.1, singleplayer only for now. both tested with fabric api and sodium. more versions in between are planned.
+
+## 1.20.1
+
+the same mod file works on both versions, as long as the blocks and items it uses exist in both. a few things are different on 1.20.1:
+
+- mods can't use minecraft's own classes, only `daggry.api`. their names are scrambled in that version
+- it runs on java 17, so newer java features won't compile
+- items stack to 64 at most, even if you set more
+- if two things use the same key, only one of them gets it
 
 ## build
 
-needs java 25, minecraft 26.4.1 and fabric, both opened at least once.
+needs java 25, and fabric opened at least once for the minecraft version you build.
 
 ```
 git clone https://github.com/graypfroot/daggry-api
 git clone https://github.com/graypfroot/daggry-loader
 git clone https://github.com/graypfroot/dagbric
 cd dagbric
-java Build.java
+java Build.java 26.4.1
+java Build.java 1.20.1
 ```
+
+for 1.20.1 it also gets the list of names from mojang, about 8 MB. that stays in `build` and isn't part of the jar.
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Not part of fabric either.

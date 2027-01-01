@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "dagbric",
+  "version": "0.2.0",
+  "name": "dagbric",
+  "description": "runs daggry mods on fabric",
+  "authors": ["graypfroot"],
+  "contact": {
+    "sources": "https://github.com/graypfroot/dagbric",
+    "issues": "https://github.com/graypfroot/dagbric/issues"
+  },
+  "license": "Apache-2.0",
+  "environment": "client",
+  "entrypoints": {
+    "preLaunch": ["daggry.loader.Fabric"]
+  },
+  "mixins": ["dagbric.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "26.4.1",
+    "java": ">=25"
+  }
+}

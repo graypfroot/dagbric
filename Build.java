@@ -1,4 +1,7 @@
 import java.io.OutputStream;
+import java.net.URI;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.file.*;
 import java.util.*;
 import java.util.jar.*;
@@ -7,38 +10,98 @@ import java.util.stream.Stream;
 import javax.tools.ToolProvider;
 
 class Build {
-    static final String MINECRAFT = "26.4.1";
+    record Version(String minecraft, int java, boolean scrambled) {}
+
+    static final List<Version> ALL = List.of(new Version("26.4.1", 25, false), new Version("1.20.1", 17, true));
+    static final Set<String> SHARED = Set.of("LoadedMod.java", "Log.java", "ModBlock.java", "ModCommand.java", "ModItem.java", "ModKey.java", "ModRecipe.java", "Mods.java");
     static final Set<String> AGENT = Set.of("Agent.java", "Patcher.java");
+    static final Path here = Path.of("").toAbsolutePath(), out = here.resolve("build");
 
     public static void main(String[] args) throws Exception {
-        Path here = Path.of("").toAbsolutePath();
-        Path api = here.resolveSibling("daggry-api"), loader = here.resolveSibling("daggry-loader");
-        Path game = args.length > 0 ? Path.of(args[0]) : gameDir();
-        Path version = game.resolve("versions").resolve(MINECRAFT);
-        if (!Files.exists(version.resolve(MINECRAFT + ".jar"))) throw new Exception("open " + MINECRAFT + " in the minecraft launcher once first");
-
-        List<String> libs = new ArrayList<>(List.of(version.resolve(MINECRAFT + ".jar").toString()));
-        Matcher m = Pattern.compile("\"path\":\\s*\"([^\"]+\\.jar)\"").matcher(Files.readString(version.resolve(MINECRAFT + ".json")));
-        while (m.find()) libs.add(game.resolve("libraries").resolve(m.group(1)).toString());
-
-        try (Stream<Path> fabric = Files.walk(game.resolve("libraries/net/fabricmc"))) {
-            fabric.map(Path::toString).filter(f -> f.endsWith(".jar")).forEach(libs::add);
-        } catch (NoSuchFileException error) {
-            throw new Exception("install fabric in the minecraft launcher first");
+        List<String> only = new ArrayList<>(List.of(args));
+        Path game = gameDir();
+        for (String arg : args) if (Files.isDirectory(Path.of(arg, "versions"))) {
+            game = Path.of(arg);
+            only.remove(arg);
         }
+        for (Version version : ALL) if (only.isEmpty() || only.contains(version.minecraft)) build(version, game);
+    }
 
-        Path out = here.resolve("build");
-        if (Files.exists(out)) try (Stream<Path> old = Files.walk(out)) {
-            for (Path p : old.sorted(Comparator.reverseOrder()).toList()) Files.delete(p);
+    static void build(Version version, Path game) throws Exception {
+        String id = version.minecraft;
+        Path json = game.resolve("versions").resolve(id).resolve(id + ".json"), jar = json.resolveSibling(id + ".jar");
+        if (!Files.exists(jar)) throw new Exception("open " + id + " in the minecraft launcher once first");
+        Path fabric = game.resolve("libraries/net/fabricmc");
+        if (!Files.exists(fabric)) throw new Exception("install fabric in the minecraft launcher first");
+
+        List<String> libs = new ArrayList<>();
+        Matcher paths = Pattern.compile("\"path\":\\s*\"([^\"]+\\.jar)\"").matcher(Files.readString(json));
+        while (paths.find()) libs.add(game.resolve("libraries").resolve(paths.group(1)).toString());
+        libs.addAll(jars(fabric));
+
+        Path work = out.resolve(id), classes = work.resolve("classes");
+        delete(classes);
+        Files.createDirectories(work);
+        Object names = null;
+        Path named = work.resolve("minecraft.jar");
+        if (version.scrambled) {
+            Path list = work.resolve("names.txt"), intermediary = fabric.resolve("intermediary").resolve(id).resolve("intermediary-" + id + ".jar");
+            if (!Files.exists(intermediary)) throw new Exception("install fabric for " + id + " in the minecraft launcher first");
+            if (!Files.exists(list)) {
+                Matcher url = Pattern.compile("\"client_mappings\":\\s*\\{[^}]*\"url\":\\s*\"([^\"]+)\"").matcher(Files.readString(json));
+                if (!url.find()) throw new Exception("no names for " + id);
+                try (var in = URI.create(url.group(1)).toURL().openStream()) {
+                    Files.copy(in, list);
+                }
+            }
+            names = remap(game).getConstructor(Path.class, Path.class).newInstance(list, intermediary);
+            if (!Files.exists(named)) names.getClass().getMethod("game", Path.class, Path.class).invoke(names, jar, named);
+            libs.add(0, named.toString());
+        } else libs.add(0, jar.toString());
+
+        List<Path> sources = new ArrayList<>(java(here.resolveSibling("daggry-api").resolve("src")));
+        for (Path file : java(here.resolveSibling("daggry-loader").resolve("src"))) {
+            String name = file.getFileName().toString();
+            if (version.scrambled ? SHARED.contains(name) : !AGENT.contains(name)) sources.add(file);
         }
-        Path classes = out.resolve("classes");
-        compile(List.of(api.resolve("src"), loader.resolve("src"), here.resolve("src")), classes, String.join(java.io.File.pathSeparator, libs));
+        sources.addAll(java(here.resolve(id).resolve("src")));
+        compile(sources, classes, String.join(java.io.File.pathSeparator, libs), version.java);
+        if (names != null) names.getClass().getMethod("mod", Path.class, Path.class).invoke(names, named, classes);
         Files.copy(here.resolve("LICENSE"), classes.resolve("LICENSE_dagbric"));
 
         Manifest plain = new Manifest();
         plain.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
-        jar(out.resolve("dagbric.jar"), plain, here.resolve("files"), classes);
-        System.out.println("dagbric.jar, " + Files.size(out.resolve("dagbric.jar")) / 1024 + " KB");
+        Path made = out.resolve("dagbric-" + id + ".jar");
+        jar(made, plain, here.resolve(id).resolve("files"), classes);
+        System.out.println(made.getFileName() + ", " + Files.size(made) / 1024 + " KB");
+    }
+
+    static Class<?> remap(Path game) throws Exception {
+        List<String> asm = jars(game.resolve("libraries/org/ow2/asm"));
+        Path tools = out.resolve("tools");
+        compile(java(here.resolve("tools")), tools, String.join(java.io.File.pathSeparator, asm), 25);
+        List<URL> urls = new ArrayList<>(List.of(tools.toUri().toURL()));
+        for (String jar : asm) urls.add(Path.of(jar).toUri().toURL());
+        return new URLClassLoader(urls.toArray(URL[]::new)).loadClass("Remap");
+    }
+
+    static List<String> jars(Path dir) throws Exception {
+        try (Stream<Path> files = Files.walk(dir)) {
+            return files.map(Path::toString).filter(f -> f.endsWith(".jar")).sorted(Comparator.reverseOrder()).toList();
+        }
+    }
+
+    static List<Path> java(Path dir) throws Exception {
+        try (Stream<Path> files = Files.walk(dir)) {
+            return files.filter(f -> f.toString().endsWith(".java")).toList();
+        }
+    }
+
+    static void delete(Path dir) throws Exception {
+        if (!Files.exists(dir)) return;
+        try (Stream<Path> old = Files.walk(dir)) {
+            for (Path p : old.sorted(Comparator.reverseOrder()).toList()) Files.delete(p);
+        }
     }
 
     static Path gameDir() {
@@ -47,11 +110,9 @@ class Build {
         return os.contains("mac") ? Path.of(home, "Library/Application Support/minecraft") : Path.of(home, ".minecraft");
     }
 
-    static void compile(List<Path> sources, Path out, String cp) throws Exception {
-        List<String> args = new ArrayList<>(List.of("-d", out.toString(), "-cp", cp, "-proc:none", "--release", "25"));
-        for (Path src : sources) try (Stream<Path> files = Files.walk(src)) {
-            files.filter(f -> f.toString().endsWith(".java") && !AGENT.contains(f.getFileName().toString())).map(Path::toString).forEach(args::add);
-        }
+    static void compile(List<Path> sources, Path to, String cp, int java) throws Exception {
+        List<String> args = new ArrayList<>(List.of("-d", to.toString(), "-cp", cp, "-proc:none", "-nowarn", "-Xlint:-options", "--release", "" + java));
+        for (Path file : sources) args.add(file.toString());
         if (ToolProvider.getSystemJavaCompiler().run(null, null, null, args.toArray(String[]::new)) != 0) System.exit(1);
     }
 

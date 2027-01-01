@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "dagbric",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "name": "dagbric",
   "description": "runs daggry mods on fabric",
   "authors": ["graypfroot"],
@@ -17,7 +17,7 @@
   "mixins": ["dagbric.mixins.json"],
   "depends": {
     "fabricloader": ">=0.19.5",
-    "minecraft": "26.4.1",
-    "java": ">=25"
+    "minecraft": "1.20.1",
+    "java": ">=17"
   }
 }
