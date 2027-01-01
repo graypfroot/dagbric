@@ -1,6 +1,6 @@
 package dagbric.mixin;
 
-import daggry.loader.Hooks;
+import daggry.loader.ClientHooks;
 
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.WorldOpenFlows;
@@ -14,6 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class WorldOpenFlowsMixin {
     @Inject(method = "loadLevel", at = @At("HEAD"), cancellable = true)
     private void dagbric$open(Screen back, String world, CallbackInfo info) {
-        if (Hooks.openWorld((WorldOpenFlows) (Object) this, back, world)) info.cancel();
+        if (ClientHooks.openWorld((WorldOpenFlows) (Object) this, back, world)) info.cancel();
     }
 }

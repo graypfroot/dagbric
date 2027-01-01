@@ -13,8 +13,8 @@ class Build {
     record Version(String minecraft, int java, boolean scrambled, String base) {}
 
     static final List<Version> ALL = List.of(new Version("26.4.1", 25, false, null), new Version("1.21.1", 21, true, "1.20.1"), new Version("1.20.1", 17, true, null));
-    static final Set<String> SHARED = Set.of("Beast.java", "Being.java", "Events.java", "Land.java", "Live.java", "LoadedMod.java", "Log.java", "ModBlock.java", "ModCommand.java", "ModItem.java", "ModKey.java", "ModRecipe.java", "Mods.java", "Person.java");
-    static final Set<String> AGENT = Set.of("Agent.java", "Patcher.java");
+    static final Set<String> SHARED = Set.of("Admin.java", "ClientMods.java", "Beast.java", "Being.java", "Crash.java", "Errors.java", "Given.java", "Hello.java", "Inbox.java", "Letter.java", "Match.java", "Events.java", "Land.java", "Live.java", "LoadedMod.java", "Log.java", "ModBlock.java", "ModClient.java", "ModCommand.java", "ModItem.java", "ModKey.java", "ModRecipe.java", "Mods.java", "Moves.java", "Names.java", "Packets.java", "Person.java", "Presses.java", "Reload.java", "ServerSide.java", "Settings.java", "Side.java", "Sight.java", "Track.java", "Walk.java", "Worlds.java");
+    static final Set<String> AGENT = Set.of("Agent.java", "Patcher.java", "Start.java");
     static final Path here = Path.of("").toAbsolutePath(), out = here.resolve("build");
 
     public static void main(String[] args) throws Exception {
@@ -38,6 +38,7 @@ class Build {
         Matcher paths = Pattern.compile("\"path\":\\s*\"([^\"]+\\.jar)\"").matcher(Files.readString(json));
         while (paths.find()) libs.add(game.resolve("libraries").resolve(paths.group(1)).toString());
         libs.addAll(jars(fabric));
+        libs.add(extras(fabric).toString());
 
         Path work = out.resolve(id), classes = work.resolve("classes");
         delete(classes);
@@ -85,6 +86,20 @@ class Build {
         Path made = out.resolve("dagbric-" + id + ".jar");
         jar(made, plain, here.resolve(id).resolve("files"), classes);
         System.out.println(made.getFileName() + ", " + Files.size(made) / 1024 + " KB");
+    }
+
+    static Path extras(Path fabric) throws Exception {
+        for (String jar : jars(fabric.resolve("fabric-loader"))) try (JarFile loader = new JarFile(jar)) {
+            for (JarEntry entry : Collections.list(loader.entries())) if (entry.getName().matches("META-INF/jars/mixinextras.*\\.jar")) {
+                Path to = out.resolve("mixinextras.jar");
+                Files.createDirectories(out);
+                try (var in = loader.getInputStream(entry)) {
+                    Files.copy(in, to, StandardCopyOption.REPLACE_EXISTING);
+                }
+                return to;
+            }
+        }
+        throw new Exception("this fabric loader is too old, install the newest one");
     }
 
     static Class<?> remap(Path game) throws Exception {

@@ -280,7 +280,7 @@ public final class Remap {
                     AnnotationVisitor to = super.visitAnnotation(type, visible);
                     if (type.endsWith("/gen/Accessor;")) return new Strings(to, value -> field(value, desc), false, true);
                     if (type.endsWith("/gen/Invoker;")) return new Strings(to, value -> names.mapMethodName(target, value, desc), false, true);
-                    return type.contains("/injection/") ? new Strings(to, Mixins.this::text, false, false) : to;
+                    return (type.contains("/injection/") || type.contains("/mixinextras/injector/")) ? new Strings(to, Mixins.this::text, false, false) : to;
                 }
             };
         }

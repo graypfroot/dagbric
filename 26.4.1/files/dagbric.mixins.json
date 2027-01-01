@@ -2,24 +2,40 @@
   "required": true,
   "package": "dagbric.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": [
+  "mixins": [
     "BlockItemMixin",
     "BlocksMixin",
+    "ClientboundCustomQueryPacketMixin",
     "CommandsMixin",
+    "ConnectionMixin",
     "CreativeModeTabMixin",
+    "EntityMixin",
     "ItemsMixin",
+    "ListenerAndPacketMixin",
     "LivingEntityMixin",
-    "MinecraftMixin",
     "MinecraftServerMixin",
     "MultiPackResourceManagerMixin",
-    "OptionsMixin",
     "PlayerListMixin",
     "PlayerMixin",
+    "ServerCommonPacketListenerImplMixin",
     "ServerGamePacketListenerImplMixin",
+    "ServerLevelMixin",
+    "ServerLoginPacketListenerImplMixin",
     "ServerPlayerGameModeMixin",
     "ServerPlayerMixin",
+    "ServerboundCustomQueryAnswerPacketMixin",
+    "WaypointTransmitterMixin"
+  ],
+  "client": [
+    "ClientCommonPacketListenerImplMixin",
+    "ClientHandshakePacketListenerImplMixin",
+    "MinecraftMixin",
+    "OptionsMixin",
     "TitleScreenMixin",
     "WorldOpenFlowsMixin"
+  ],
+  "server": [
+    "ServerMainMixin"
   ],
   "injectors": {
     "defaultRequire": 1

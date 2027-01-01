@@ -1,6 +1,7 @@
 package dagbric.mixin;
 
 import daggry.loader.Events;
+import daggry.loader.FabricSync;
 import daggry.loader.Hooks;
 
 import net.minecraft.server.MinecraftServer;
@@ -16,6 +17,7 @@ abstract class MinecraftServerMixin {
     @Inject(method = "loadLevel", at = @At("RETURN"))
     private void dagbric$loaded(CallbackInfo info) {
         Hooks.worldLoaded((MinecraftServer) (Object) this);
+        FabricSync.relax();
     }
 
     @Inject(method = "saveAllChunks", at = @At("HEAD"))
@@ -28,8 +30,13 @@ abstract class MinecraftServerMixin {
         Hooks.worldClosed();
     }
 
-    @Inject(method = "tickServer", at = @At("HEAD"))
+    @Inject(method = "tickChildren", at = @At("HEAD"))
     private void dagbric$tick(CallbackInfo info) {
         Events.tick();
+    }
+
+    @Inject(method = "stopServer", at = @At("HEAD"))
+    private void dagbric$stopping(CallbackInfo info) {
+        Hooks.stopping((MinecraftServer) (Object) this);
     }
 }

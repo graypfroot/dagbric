@@ -1,9 +1,25 @@
 package daggry.loader;
 
+import dagbric.mixin.FlyingAccess;
 import dagbric.mixin.LivingEntityAccess;
+import dagbric.mixin.MappedRegistryAccess;
+import dagbric.mixin.MobAccess;
 
 import daggry.api.Place;
 
+import com.mojang.authlib.GameProfile;
+
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
+import net.minecraft.world.item.BoatItem;
+import net.minecraft.world.item.BottleItem;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.PlaceOnWaterBlockItem;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -11,6 +27,7 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.Connection;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -29,6 +46,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
+import java.util.EnumSet;
+import java.lang.reflect.Field;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 final class Bits {
@@ -60,8 +81,39 @@ final class Bits {
         throw new IllegalArgumentException("the particle " + id + " needs extra settings, pick another one");
     }
 
+    static boolean exists(String kind, String id) {
+        var key = key(id);
+        return key != null && (kind.equals("block") ? BuiltInRegistries.BLOCK.containsKey(key) : BuiltInRegistries.ITEM.containsKey(key));
+    }
+
+    static boolean op(ServerPlayer player) {
+        return player.hasPermissions(2);
+    }
+
+    static boolean host(ServerPlayer player) {
+        MinecraftServer server = Live.current();
+        return server != null && server.isSingleplayerOwner(player.getGameProfile());
+    }
+
     static String id(ItemStack stack) {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+    }
+
+    @SuppressWarnings("unchecked")
+    static <T> void number(Registry<T> all, T value, Holder.Reference<T> holder, int id) {
+        MappedRegistryAccess open = (MappedRegistryAccess) all;
+        ((List<Object>) (Object) open.dagbric$byId()).set(id, holder);
+        ((Map<Object, Integer>) (Object) open.dagbric$toId()).put(value, id);
+        open.dagbric$inOrder(null);
+    }
+
+    static boolean refused(Connection connection, GameProfile profile) {
+        MinecraftServer server = Live.current();
+        return server != null && profile.getId() != null && server.getPlayerList().canPlayerLogin(connection.getRemoteAddress(), profile) != null;
+    }
+
+    static String id(Item item) {
+        return BuiltInRegistries.ITEM.getKey(item).toString();
     }
 
     static String id(Block block) {
@@ -163,5 +215,61 @@ final class Bits {
 
     static void drop(ServerPlayer player, ItemStack stack) {
         player.drop(stack, false);
+    }
+
+    private static final Field ENTRIES = entries();
+
+    private static Field entries() {
+        for (Field field : ClientboundPlayerInfoUpdatePacket.class.getDeclaredFields()) {
+            if (field.getType() != List.class) continue;
+            field.setAccessible(true);
+            return field;
+        }
+        throw new IllegalStateException("couldn't find the player list");
+    }
+
+    static Packet<?> listed(ServerPlayer player, boolean listed) {
+        var packet = new ClientboundPlayerInfoUpdatePacket(EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED), List.of(player));
+        if (listed) return packet;
+        var e = packet.entries().get(0);
+        try {
+            ENTRIES.set(packet, List.of(new ClientboundPlayerInfoUpdatePacket.Entry(e.profileId(), e.profile(), false, e.latency(), e.gameMode(), e.displayName(), e.chatSession())));
+        } catch (IllegalAccessException error) {
+            throw new IllegalStateException(error);
+        }
+        return packet;
+    }
+
+    static int latency(ServerPlayer player) {
+        return player.latency;
+    }
+
+    static boolean reaches(ServerPlayer player, AABB box) {
+        return box.distanceToSqr(player.getEyePosition()) < 36;
+    }
+
+    static double reach(ServerPlayer player) {
+        return 3;
+    }
+
+    static GoalSelector goals(Mob mob) {
+        return ((MobAccess) mob).dagbric$goals();
+    }
+
+    static void notFlying(ServerPlayer player) {
+        FlyingAccess access = (FlyingAccess) player.connection;
+        access.dagbric$air(0);
+        access.dagbric$vehicleAir(0);
+    }
+
+    static double blockReach(ServerPlayer player) {
+        return 5;
+    }
+
+    static ClipContext.Fluid aims(ItemStack stack) {
+        Item item = stack.getItem();
+        if (item instanceof BucketItem) return item == net.minecraft.world.item.Items.BUCKET ? ClipContext.Fluid.SOURCE_ONLY : ClipContext.Fluid.NONE;
+        if (item instanceof BoatItem) return ClipContext.Fluid.ANY;
+        return item instanceof BottleItem || item instanceof SpawnEggItem || item instanceof PlaceOnWaterBlockItem ? ClipContext.Fluid.SOURCE_ONLY : null;
     }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "dagbric",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "name": "dagbric",
   "description": "runs daggry mods on fabric",
   "authors": ["graypfroot"],
@@ -10,7 +10,7 @@
     "issues": "https://github.com/graypfroot/dagbric/issues"
   },
   "license": "Apache-2.0",
-  "environment": "client",
+  "environment": "*",
   "entrypoints": {
     "preLaunch": ["daggry.loader.Fabric"]
   },

@@ -1,6 +1,6 @@
 package dagbric.mixin;
 
-import daggry.loader.Hooks;
+import daggry.loader.ClientHooks;
 
 import net.minecraft.client.gui.screens.TitleScreen;
 
@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class TitleScreenMixin {
     @Inject(method = "init", at = @At("RETURN"))
     private void dagbric$errors(CallbackInfo info) {
-        Hooks.titleScreen((TitleScreen) (Object) this);
+        ClientHooks.titleScreen((TitleScreen) (Object) this);
     }
 }

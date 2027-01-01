@@ -36,6 +36,6 @@ abstract class ServerPlayerGameModeMixin {
 
     @Inject(method = "useItem", at = @At("HEAD"), cancellable = true)
     private void dagbric$used(ServerPlayer player, Level level, ItemStack stack, InteractionHand hand, CallbackInfoReturnable<InteractionResult> info) {
-        if (Events.used(player)) info.setReturnValue(InteractionResult.FAIL);
+        if (Events.used(player, stack)) info.setReturnValue(InteractionResult.FAIL);
     }
 }

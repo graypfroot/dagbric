@@ -1,6 +1,6 @@
 package dagbric.mixin;
 
-import daggry.loader.Hooks;
+import daggry.loader.ClientHooks;
 
 import net.minecraft.CrashReport;
 import net.minecraft.client.Minecraft;
@@ -16,21 +16,26 @@ import java.io.File;
 abstract class MinecraftMixin {
     @Inject(method = "onGameLoadFinished", at = @At("HEAD"))
     private void dagbric$started(CallbackInfo info) {
-        Hooks.started();
+        ClientHooks.started();
+    }
+
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void dagbric$tick(CallbackInfo info) {
+        ClientHooks.tick();
     }
 
     @Inject(method = "handleKeybinds", at = @At("HEAD"))
     private void dagbric$keys(CallbackInfo info) {
-        Hooks.checkKeys();
+        ClientHooks.checkKeys();
     }
 
     @Inject(method = "emergencySaveAndCrash", at = @At("HEAD"))
     private void dagbric$crashing(CrashReport report, CallbackInfo info) {
-        Hooks.crashing();
+        ClientHooks.crashing();
     }
 
     @Inject(method = "crash", at = @At("HEAD"), cancellable = true)
     private static void dagbric$crashed(Minecraft game, File folder, CrashReport report, CallbackInfo info) {
-        if (Hooks.crashed(game, report)) info.cancel();
+        if (ClientHooks.crashed(game, report)) info.cancel();
     }
 }

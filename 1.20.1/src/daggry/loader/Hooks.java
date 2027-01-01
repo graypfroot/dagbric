@@ -4,12 +4,6 @@ import dagbric.mixin.CreativeModeTabAccess;
 
 import com.mojang.brigadier.CommandDispatcher;
 
-import net.minecraft.CrashReport;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.gui.screens.worldselection.WorldOpenFlows;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -19,35 +13,25 @@ import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 import net.minecraft.world.level.storage.LevelResource;
 
+import java.nio.file.Path;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
 public final class Hooks {
-    public static void titleScreen(TitleScreen screen) {
-        Errors.addButton(screen);
-    }
-
-    public static void started() {
-        Errors.shown = true;
-        for (LoadedMod mod : Mods.all)
-            for (Runnable run : mod.start) mod.run("while the game was starting", run);
-        Reload.watch();
-    }
-
     public static void blocks() {
         Blocks.register();
     }
 
-    public static boolean openWorld(WorldOpenFlows opener, Screen back, String world) {
-        return Worlds.hold(opener, back, world);
-    }
-
     public static void worldLoaded(MinecraftServer server) {
         Worlds.remember(server.getWorldPath(LevelResource.ROOT).normalize().resolve("daggry.txt"));
+        if (server.isDedicatedServer()) ServerSide.start(server);
         Saves.open(server);
         Live.open(server);
+        Events.opened();
     }
 
     public static void worldSaving() {
@@ -61,22 +45,6 @@ public final class Hooks {
 
     public static void commands(CommandDispatcher<CommandSourceStack> to, CommandBuildContext context) {
         Commands.register(to, context);
-    }
-
-    public static KeyMapping[] addKeys(KeyMapping[] keys) {
-        return Keys.add(keys);
-    }
-
-    public static void checkKeys() {
-        Keys.check();
-    }
-
-    public static void crashing() {
-        if (Errors.shown) Crash.finishFrame();
-    }
-
-    public static boolean crashed(CrashReport report) {
-        return Crash.recover(Minecraft.getInstance(), report);
     }
 
     public static void items() {
@@ -99,9 +67,28 @@ public final class Hooks {
         if (add.isEmpty()) return;
         CreativeModeTabAccess open = (CreativeModeTabAccess) tab;
         for (var item : add) {
+            if (!Side.now.offers(Bits.id(item))) continue;
             open.dagbric$shown().add(new ItemStack(item));
             open.dagbric$searched().add(new ItemStack(item));
         }
         tab.rebuildSearchTree();
+    }
+
+    public static void serverStart(String[] args) {
+        if (Mods.dir == null) Mods.load(Path.of("").toAbsolutePath());
+    }
+
+    public static void worldCheck(LevelStorageAccess world) {
+        if (!Worlds.refuse(world.getLevelPath(LevelResource.ROOT).normalize().resolve("daggry.txt"))) return;
+        try {
+            world.close();
+        } catch (IOException error) {
+            Log.bad("couldn't close the world", error);
+        }
+        System.exit(1);
+    }
+
+    public static void stopping(MinecraftServer server) {
+        Events.stopping(server);
     }
 }

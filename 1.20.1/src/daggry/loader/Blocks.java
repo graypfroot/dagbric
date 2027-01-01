@@ -97,7 +97,7 @@ final class Blocks {
         @Override
         public InteractionResult use(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player, InteractionHand hand, BlockHitResult hit) {
             ModBlock block = this.block;
-            if (block.use.isEmpty() || block.mod.off) return super.use(state, level, pos, player, hand, hit);
+            if (block.use.isEmpty() || block.mod.off(level)) return super.use(state, level, pos, player, hand, hit);
             if (!level.isClientSide()) {
                 BlockUse event = new Use(block, new Person(block.mod, player), Live.place(level, pos));
                 for (var run : block.use) block.mod.run("when " + block.id() + " was used", () -> run.accept(event));

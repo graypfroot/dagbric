@@ -14,7 +14,9 @@ you don't need fabric api for it. if you use it anyway, it may want an even newe
 
 how to write mods is in the [docs](https://github.com/graypfroot/daggry-api/blob/main/docs/README.md). everything in there works the same here, live reload too.
 
-java edition 26.4.1, 1.21.1 and 1.20.1, singleplayer only for now. all tested with fabric api and sodium. more versions are planned.
+on a fabric server it works the same way, put the jar and the mods in the server's `mods` folder. the server needs a jdk. [what players need](https://github.com/graypfroot/daggry-api/blob/main/docs/multiplayer.md#who-needs-what).
+
+java edition 26.4.1, 1.21.1 and 1.20.1. all tested with fabric api and sodium. more versions are planned.
 
 ## older versions
 

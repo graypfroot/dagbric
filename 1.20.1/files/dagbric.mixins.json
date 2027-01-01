@@ -2,30 +2,46 @@
   "required": true,
   "package": "dagbric.mixin",
   "compatibilityLevel": "JAVA_17",
-  "client": [
+  "mixins": [
     "ArmorStandMixin",
     "BlockItemMixin",
     "BlocksMixin",
+    "ChunkMapMixin",
     "CommandsMixin",
+    "ConnectionMixin",
+    "ConnectionReadMixin",
     "CreativeModeTabAccess",
     "CreativeModeTabMixin",
+    "EntityMixin",
+    "FlyingAccess",
     "ItemsMixin",
-    "KeyMappingAccess",
     "LivingEntityAccess",
     "LivingEntityMixin",
-    "MinecraftAccess",
-    "MinecraftMixin",
+    "MappedRegistryAccess",
     "MinecraftServerMixin",
+    "MobAccess",
     "MultiPackResourceManagerMixin",
-    "OptionsMixin",
+    "PacketUtilsMixin",
     "PlayerListMixin",
     "PlayerMixin",
-    "ScreenAccess",
     "ServerGamePacketListenerImplMixin",
+    "ServerLoginPacketListenerImplMixin",
     "ServerPlayerGameModeMixin",
-    "ServerPlayerMixin",
+    "ServerPlayerMixin"
+  ],
+  "client": [
+    "ClientHandshakePacketListenerImplMixin",
+    "ClientPacketListenerMixin",
+    "KeyMappingAccess",
+    "MinecraftAccess",
+    "MinecraftMixin",
+    "OptionsMixin",
+    "ScreenAccess",
     "TitleScreenMixin",
     "WorldOpenFlowsMixin"
+  ],
+  "server": [
+    "ServerMainMixin"
   ],
   "injectors": {
     "defaultRequire": 1

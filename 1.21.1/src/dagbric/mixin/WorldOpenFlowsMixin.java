@@ -1,6 +1,6 @@
 package dagbric.mixin;
 
-import daggry.loader.Hooks;
+import daggry.loader.ClientHooks;
 
 import net.minecraft.client.gui.screens.worldselection.WorldOpenFlows;
 import net.minecraft.world.level.storage.LevelStorageSource;
@@ -14,6 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class WorldOpenFlowsMixin {
     @Inject(method = "openWorldLoadLevelData", at = @At("HEAD"), cancellable = true)
     private void dagbric$open(LevelStorageSource.LevelStorageAccess world, Runnable back, CallbackInfo info) {
-        if (Hooks.openWorld((WorldOpenFlows) (Object) this, world, back)) info.cancel();
+        if (ClientHooks.openWorld((WorldOpenFlows) (Object) this, world, back)) info.cancel();
     }
 }

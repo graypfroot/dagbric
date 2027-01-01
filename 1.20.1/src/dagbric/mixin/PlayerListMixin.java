@@ -1,10 +1,15 @@
 package dagbric.mixin;
 
 import daggry.loader.Events;
+import daggry.loader.Track;
 
 import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,7 +21,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class PlayerListMixin {
     @Inject(method = "placeNewPlayer", at = @At("RETURN"))
     private void dagbric$joined(Connection connection, ServerPlayer player, CallbackInfo info) {
-        Events.joined(player);
+        Events.joined(connection, player);
+    }
+
+    @Inject(method = "broadcast", at = @At("HEAD"), cancellable = true)
+    private void dagbric$quiet(Player from, double x, double y, double z, double range, ResourceKey<Level> world, Packet<?> packet, CallbackInfo info) {
+        if (Track.quiet((PlayerList) (Object) this, from, x, y, z, range, world, packet)) info.cancel();
     }
 
     @Inject(method = "remove", at = @At("HEAD"))

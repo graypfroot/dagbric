@@ -1,6 +1,6 @@
 package dagbric.mixin;
 
-import daggry.loader.Hooks;
+import daggry.loader.ClientHooks;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
@@ -23,6 +23,6 @@ abstract class OptionsMixin {
     private void dagbric$keys(CallbackInfo info) {
         if (dagbric$added) return;
         dagbric$added = true;
-        keyMappings = Hooks.addKeys(keyMappings);
+        keyMappings = ClientHooks.addKeys(keyMappings);
     }
 }

@@ -28,8 +28,13 @@ abstract class MinecraftServerMixin {
         Hooks.worldClosed();
     }
 
-    @Inject(method = "tickServer", at = @At("HEAD"))
+    @Inject(method = "tickChildren", at = @At("HEAD"))
     private void dagbric$tick(CallbackInfo info) {
         Events.tick();
+    }
+
+    @Inject(method = "stopServer", at = @At("HEAD"))
+    private void dagbric$stopping(CallbackInfo info) {
+        Hooks.stopping((MinecraftServer) (Object) this);
     }
 }
