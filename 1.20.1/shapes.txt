@@ -1,0 +1,16 @@
+Button ButtonBlock properties, Blocks.set(), Blocks.ticks(), Blocks.ticks() == 30
+Carpet CarpetBlock properties
+Crop CropBlock properties
+Door DoorBlock properties, Blocks.set()
+Fence FenceBlock properties
+FenceGate FenceGateBlock properties, Blocks.gate()
+Ladder LadderBlock properties
+Pane IronBarsBlock properties
+Pillar RotatedPillarBlock properties
+Plant BushBlock properties
+PressurePlate PressurePlateBlock Blocks.ticks() == 30 ? Sensitivity.EVERYTHING : Sensitivity.MOBS, properties, Blocks.set()
+Slab SlabBlock properties
+Stairs StairBlock net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), properties
+TallPlant DoublePlantBlock properties
+Trapdoor TrapDoorBlock properties, Blocks.set()
+Wall WallBlock properties

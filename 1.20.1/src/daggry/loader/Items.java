@@ -38,6 +38,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.BowlFoodItem;
 import net.minecraft.world.item.ChorusFruitItem;
+import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.DyeableArmorItem;
 import net.minecraft.world.item.EnchantedGoldenAppleItem;
 import net.minecraft.world.item.HoeItem;
@@ -280,7 +281,10 @@ final class Items {
             if (ticks == null && gear.like != null) ticks = fuels.get(gear.like);
             if (ticks != null && ticks > 0) fuels.put(item, ticks);
         }
-        for (LoadedMod mod : Mods.all) for (ModBlock block : mod.blocks) if (block.fuel != null && block.fuel > 0) fuels.put(Bits.item(block.id()), block.fuel);
+        for (LoadedMod mod : Mods.all) for (ModBlock block : mod.blocks) {
+            Integer ticks = block.get("fuel");
+            if (ticks != null && ticks > 0) fuels.put(Bits.item(block.id()), ticks);
+        }
     }
 
     static void register() {
@@ -295,7 +299,7 @@ final class Items {
         }
         for (Block block : Blocks.made) {
             ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, BuiltInRegistries.BLOCK.getKey(block));
-            BlockItem item = new BlockItem(block, new Item.Properties());
+            BlockItem item = Blocks.tall(block) ? new DoubleHighBlockItem(block, new Item.Properties()) : new BlockItem(block, new Item.Properties());
             item.registerBlocks(Item.BY_BLOCK, item);
             blocks.add(Registry.register(BuiltInRegistries.ITEM, key, item));
         }
@@ -330,7 +334,7 @@ final class Items {
     }
 
     static void each(String id, int count, Consumer<ItemStack> stacks) {
-        if (count < 1) throw new IllegalArgumentException("can't make " + count + " of " + id);
+        if (count < 0) throw new IllegalArgumentException("can't make " + count + " of " + id);
         ResourceLocation name = ResourceLocation.tryParse(id);
         Item found = name == null ? null : BuiltInRegistries.ITEM.getOptional(name).orElse(null);
         if (found == null) throw new IllegalArgumentException("no item called " + id);

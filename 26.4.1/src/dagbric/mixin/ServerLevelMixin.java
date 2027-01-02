@@ -1,8 +1,9 @@
 package dagbric.mixin;
 
-import daggry.loader.Track;
+import daggry.loader.Hooks;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,6 +14,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class ServerLevelMixin {
     @Inject(method = "tick", at = @At("RETURN"))
     private void dagbric$ticked(CallbackInfo info) {
-        Track.record((ServerLevel) (Object) this);
+        Hooks.levelTicked((ServerLevel) (Object) this);
+    }
+
+    @Inject(method = "startTickingChunk", at = @At("HEAD"))
+    private void dagbric$started(LevelChunk chunk, CallbackInfo info) {
+        Hooks.started((ServerLevel) (Object) this, chunk);
     }
 }

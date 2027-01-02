@@ -6,12 +6,22 @@ import com.mojang.brigadier.CommandDispatcher;
 
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess;
 
@@ -24,6 +34,31 @@ import java.util.Map;
 public final class Hooks {
     public static void blocks() {
         Blocks.register();
+    }
+
+    public static void levelTicked(ServerLevel level) {
+        Spots.tick(level);
+    }
+
+    public static void started(LevelChunk chunk) {
+        Spots.started(chunk);
+    }
+
+    public static void changed(BlockState old, LevelChunk chunk, BlockPos at, BlockState now, boolean moved) {
+        if (old != now) Spots.changed(chunk, at, old, now, moved);
+    }
+
+    public static void pushed(Level level, BlockEntity made) {
+        Spots.pushed(level, made);
+    }
+
+    public static void chunkSaved(ChunkAccess from, CompoundTag to) {
+        byte[] bytes = from instanceof LevelChunk chunk ? Spots.save(chunk) : from instanceof ImposterProtoChunk shown ? Spots.save(shown.getWrapped()) : null;
+        if (bytes != null) to.getCompound("structures").putByteArray("daggry", bytes);
+    }
+
+    public static void chunkLoaded(ProtoChunk made, CompoundTag from) {
+        if (made instanceof ImposterProtoChunk shown) Spots.load(shown.getWrapped(), from.getCompound("structures").getByteArray("daggry"));
     }
 
     public static void worldLoaded(MinecraftServer server) {

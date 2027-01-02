@@ -14,7 +14,7 @@ you don't need fabric api for it. if you use it anyway, it may want an even newe
 
 how to write mods is in the [docs](https://github.com/graypfroot/daggry-api/blob/main/docs/README.md). everything in there works the same here, live reload too.
 
-on a fabric server it works the same way, put the jar and the mods in the server's `mods` folder. the server needs a jdk. [what players need](https://github.com/graypfroot/daggry-api/blob/main/docs/multiplayer.md#who-needs-what).
+on a fabric server it works the same way, put the jar and the mods with their picture folders in the server's `mods` folder. the server needs a jdk. [what players need](https://github.com/graypfroot/daggry-api/blob/main/docs/multiplayer.md#who-needs-what).
 
 java edition 26.4.1, 1.21.1 and 1.20.1. all tested with fabric api and sodium. more versions are planned.
 
@@ -28,6 +28,8 @@ the same mod file works on every version, as long as the blocks and items it use
 - `like` only knows items from that version, `copper_sword` isn't in the old ones
 - on 1.20.1 a recipe can make more than fits in a slot
 - hoppers don't put your food in composters, and villagers don't pick it up
+- a pickaxe works on every wall, no matter what `tool` says
+- `#dirt` has grass blocks in it there. on 26.4.1 it doesn't, so write `grass_block` too
 - if two things use the same key, only one of them gets it
 
 ## build

@@ -22,6 +22,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -34,6 +35,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -48,6 +50,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 import java.util.EnumSet;
 import java.lang.reflect.Field;
@@ -73,6 +77,31 @@ final class Bits {
 
     static Block block(String id) {
         return find(BuiltInRegistries.BLOCK, "block", id);
+    }
+
+    static HolderLookup<Block> blocks() {
+        return BuiltInRegistries.BLOCK.asLookup();
+    }
+
+    static boolean in(BlockState state, String tag) {
+        ResourceLocation key = key(tag);
+        return key != null && state.is(TagKey.create(Registries.BLOCK, key));
+    }
+
+    static void unsaved(LevelChunk chunk) {
+        chunk.setUnsaved(true);
+    }
+
+    static boolean frozen(ServerLevel level) {
+        return !level.tickRateManager().runsNormally();
+    }
+
+    static boolean empty(ServerLevel level) {
+        return level.players().isEmpty() && level.getForcedChunks().isEmpty();
+    }
+
+    static int bottom(Level level) {
+        return level.getMinBuildHeight();
     }
 
     static Holder<SoundEvent> sound(String id) {
